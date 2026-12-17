@@ -54,6 +54,7 @@ describe('outbox: webhooks', () => {
     const v = Array.from(
       await h.db.execute<{ id: string }>(sql`select * from verifications where id = 'vf_1'`),
     )[0];
+    const before = services.now();
     const first = await deliverWebhook(
       services,
       env,
@@ -74,7 +75,10 @@ describe('outbox: webhooks', () => {
     const [row] = await listDeliveriesForSite(h.db, site.client_id);
     expect(row).toMatchObject({ kind: 'webhook', status: 'pending', attempts: 1, lastStatus: 503 });
     const t0 = services.now();
-    expect(row?.nextAttemptAt.getTime()).toBeGreaterThanOrEqual(t0 * 1000 + RETRY_SCHEDULE_MS[0]);
+    // The clock may tick over a second during the attempt, so bracket it.
+    const retryAt = row?.nextAttemptAt.getTime();
+    expect(retryAt).toBeGreaterThanOrEqual(before * 1000 + RETRY_SCHEDULE_MS[0]);
+    expect(retryAt).toBeLessThanOrEqual(t0 * 1000 + RETRY_SCHEDULE_MS[0]);
 
     // Too early: the sweep leaves it alone.
     const up = siteAnswering([200]);

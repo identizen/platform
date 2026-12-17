@@ -13,6 +13,7 @@ import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDb, type DbHandle } from '../src/client';
 import { migrateDb, resolveMigrationsDir } from '../src/migrate';
+import { resetTestDatabase } from './reset';
 import { TEST_DATABASE_URL } from './setup';
 
 /** A host's migration folder: one migration created after every index migration. */
@@ -49,9 +50,7 @@ describe('migrateDb with several folders', () => {
 
   beforeAll(async () => {
     handle = createDb(TEST_DATABASE_URL, { max: 2 });
-    await handle.db.execute(sql`drop schema if exists public cascade`);
-    await handle.db.execute(sql`drop schema if exists drizzle cascade`);
-    await handle.db.execute(sql`create schema public`);
+    await resetTestDatabase(handle);
     extra = hostFolder();
   });
 
@@ -97,9 +96,7 @@ describe('0003_device_pubkey_unique', () => {
   let partial: string;
   beforeAll(async () => {
     handle = createDb(TEST_DATABASE_URL, { max: 2 });
-    await handle.db.execute(sql`drop schema if exists public cascade`);
-    await handle.db.execute(sql`drop schema if exists drizzle cascade`);
-    await handle.db.execute(sql`create schema public`);
+    await resetTestDatabase(handle);
     partial = migrationsBefore('0003_device_pubkey_unique');
   });
   afterAll(async () => {
