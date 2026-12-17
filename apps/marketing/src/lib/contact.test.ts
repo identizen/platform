@@ -21,16 +21,38 @@ describe('validateContact', () => {
 
 describe('verifyTurnstile', () => {
   it('skips without a secret, fails without a token, posts otherwise', async () => {
-    expect(await verifyTurnstile(undefined, undefined, null)).toBe(true);
-    expect(await verifyTurnstile(undefined, 'secret', null)).toBe(false);
-    const fetchImpl = vi.fn(async () => Response.json({ success: true }));
+    expect(await verifyTurnstile(undefined, undefined, null, 'identizen.com')).toBe(true);
+    expect(await verifyTurnstile(undefined, 'secret', null, 'identizen.com')).toBe(false);
+    const fetchImpl = vi.fn(async () =>
+      Response.json({ success: true, hostname: 'identizen.com' }),
+    );
     expect(
-      await verifyTurnstile('tok', 'secret', '1.2.3.4', fetchImpl as unknown as typeof fetch),
+      await verifyTurnstile(
+        'tok',
+        'secret',
+        '1.2.3.4',
+        'identizen.com',
+        fetchImpl as unknown as typeof fetch,
+      ),
     ).toBe(true);
     const body = (fetchImpl.mock.calls[0] as unknown as [string, { body: URLSearchParams }])[1]
       .body;
     expect(body.get('response')).toBe('tok');
     expect(body.get('remoteip')).toBe('1.2.3.4');
+  });
+  it('refuses a token issued on another site that shares the widget, or on no named site', async () => {
+    for (const answer of [{ success: true, hostname: 'example.com' }, { success: true }]) {
+      const fetchImpl = vi.fn(async () => Response.json(answer));
+      expect(
+        await verifyTurnstile(
+          'tok',
+          'secret',
+          null,
+          'identizen.com',
+          fetchImpl as unknown as typeof fetch,
+        ),
+      ).toBe(false);
+    }
   });
 });
 

@@ -47,7 +47,8 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   } catch {
     ip = null;
   }
-  if (!(await verifyTurnstile(result.value.token, e.TURNSTILE_SECRET_KEY, ip))) {
+  const { hostname } = new URL(request.url);
+  if (!(await verifyTurnstile(result.value.token, e.TURNSTILE_SECRET_KEY, ip, hostname))) {
     return Response.json({ ok: false, error: 'turnstile_failed' }, { status: 403 });
   }
   try {

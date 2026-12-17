@@ -52,14 +52,19 @@ export function looksLikeBot(raw: Record<string, unknown>, now: number = Date.no
 
 export interface TurnstileResult {
   success: boolean;
+  hostname?: string;
   'error-codes'?: string[];
 }
 
-/** Verify a Turnstile token with Cloudflare. Skipped (returns true) when no secret is configured. */
+/**
+ * Verify a Turnstile token with Cloudflare. Skipped (returns true) when no secret is configured.
+ * The widget also serves other sites, so the token must have been issued on `hostname`.
+ */
 export async function verifyTurnstile(
   token: string | undefined,
   secret: string | undefined,
   ip: string | null,
+  hostname: string,
   fetchImpl: typeof fetch = (i, init) => fetch(i, init),
 ): Promise<boolean> {
   if (!secret) return true;
@@ -72,7 +77,7 @@ export async function verifyTurnstile(
   });
   if (!res.ok) return false;
   const json = (await res.json()) as TurnstileResult;
-  return json.success;
+  return json.success && json.hostname === hostname;
 }
 
 export interface SendMailInput {
